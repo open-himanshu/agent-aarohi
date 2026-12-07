@@ -152,3 +152,28 @@
 - Actual local DB health: schema v4, integrity ok, foreign_key_errors empty, healthy true.
 - Explicit remaining boundaries: no OS-level Windows service/signal supervisor, scheduler daemon, cancellation/manual retry UI, task executor/tool invocation/approval workflow, associated future audit events, database encryption or comprehensive secret detection. No unattended execution enabled.
 - Phase 1 is ready for user acceptance review, not signed off. No Phase 1B work started. No commit/push. Context/ and .vscode/ untouched.
+# 2026-12-07 — STEP 03.03-E: Independent TTS Research Verification
+
+### Objective
+Independently check the material claims in `docs/VOICE_PROVIDER_RESEARCH.md` against official provider documentation, pricing, terms, model cards, and repositories. This was a documentation-only task.
+
+### Files Updated
+- `docs/VOICE_PROVIDER_RESEARCH.md` — replaced the unsourced comparison narrative with a date-stamped, claim-by-claim audit, official source links, corrections, and explicit unknowns.
+- `docs/WORK_LOG.md` — this scoped entry.
+
+### Findings Recorded
+- Confirmed Gemini TTS model IDs, Interactions API, `v1beta` Voice Design endpoint, SDK floor, pricing schedule, stateful voice quota/TTL, and paid/unpaid data-use distinction. Marked TTL renewal/reset trigger and prompted preview being free as unverified.
+- Corrected Sarvam code-mixing to the documented mixed-script guidance and confirmed ₹100 verified-user credits carry production rights for output while consumed, subject to provider terms.
+- Rechecked ElevenLabs model/language/pricing/licence and Cartesia pricing, paid-plan commercial rights, and vendor Hinglish claims. Marked natural all-Roman Hinglish quality as audition-only.
+- Confirmed AI4Bharat Apache-2.0 declaration and 0.9B size; removed unsupported VRAM estimate. Colab free GPU availability is not guaranteed.
+- Confirmed Chatterbox retirement notice, MIT labels, Hindi checkpoint, and watermark statement; narrowed any commercial-clearance claim because complete artifact/data provenance was not established.
+- Added provider-specific training/retention findings: Sarvam workspace retention and training controls, Cartesia improvement opt-out and US-only intended-user caveat, Google paid/unpaid logging distinction, and ElevenLabs training/retention statements.
+- Recorded official source URLs, verification date (2026-12-07), and unresolved items in the research report.
+
+### Scope and Verification
+- No audio generated, package installed, production API called, provider integrated, profile/avatar edited, commit or push performed.
+- `profile.json` and identity assets were not modified.
+- Documentation diff and Git status reviewed after the update; no software tests were applicable to this documentation-only change.
+
+### Remaining Gate
+Roman-only Hinglish quality, stable speaker identity across delivery modes, exact provider/account data retention settings, USD tax/FX checkout, and open-model runtime memory remain unverified. No voice is selected. Do not start STEP 03.03-F before the user reviews/approves the research.
