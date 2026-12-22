@@ -177,3 +177,9 @@ Independently check the material claims in `docs/VOICE_PROVIDER_RESEARCH.md` aga
 
 ### Remaining Gate
 Roman-only Hinglish quality, stable speaker identity across delivery modes, exact provider/account data retention settings, USD tax/FX checkout, and open-model runtime memory remain unverified. No voice is selected. Do not start STEP 03.03-F before the user reviews/approves the research.
+
+## 2026-12-22 — Aarohi canonical voice locked
+- Himanshu explicitly approved Gemini 3.8 Flash TTS prebuilt `Kore` and the demonstrated soft, natural, context-aware emotional delivery as Aarohi's canonical voice.
+- Recorded `google_gemini` / `Kore` and shared agent/presenter delivery guidance in `assets/identity/aarohi/profile.json`; updated the shared voice contract and audition protocol.
+- Provider data/commercial review and repeatability validation remain unresolved gates before production integration. No production integration, payment, avatar change, commit or push was made as part of the selection.
+- Canonical profile test passed: 26 passed using the configured `ml` Python environment.
