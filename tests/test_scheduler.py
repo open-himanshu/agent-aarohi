@@ -21,7 +21,7 @@ def test_migration_v3_to_v4_preserves_queue_rows(tmp_path):
         db.execute("PRAGMA user_version=3")
     initialise(database)
     with connect(database) as db:
-        assert db.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION == 4
+        assert db.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION >= 6
         assert db.execute("SELECT id FROM jobs WHERE id='j1'").fetchone()
 
 

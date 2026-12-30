@@ -89,7 +89,7 @@ def test_transaction_rolls_back_on_exception(tmp_path):
 
     with pytest.raises(RuntimeError, match="abort"), transaction(database) as db:
         db.execute(
-            "INSERT INTO tasks VALUES ('rolled-back', 'Goal', 'planned', 't0', 't0')"
+            "INSERT INTO tasks (id,goal,status,created_at,updated_at) VALUES ('rolled-back', 'Goal', 'planned', 't0', 't0')"
         )
         raise RuntimeError("abort")
 
@@ -115,7 +115,7 @@ def test_backup_and_restore_preserve_database_and_require_overwrite(tmp_path):
     restored = tmp_path / "restored.db"
     initialise(database)
     with connect(database) as db:
-        db.execute("INSERT INTO tasks VALUES ('task-1', 'Original', 'planned', 't0', 't0')")
+        db.execute("INSERT INTO tasks (id,goal,status,created_at,updated_at) VALUES ('task-1', 'Original', 'planned', 't0', 't0')")
 
     assert backup_database(database, backup) == backup.resolve()
     assert check_database(backup)["healthy"] is True
@@ -163,3 +163,45 @@ def test_corrupt_backup_is_rejected_before_restore(tmp_path):
         restore_database(corrupt, destination)
 
     assert destination.exists() is False
+
+
+def test_schema_v6_adds_plan_metadata_and_approval_storage_without_data_loss(tmp_path):
+    database = tmp_path / "phase1b6.db"
+    _legacy_database(database)
+    initialise(database)
+    with connect(database) as db:
+        task = db.execute("SELECT id,goal,status FROM tasks WHERE id='legacy-task'").fetchone()
+        columns = {row["name"] for row in db.execute("PRAGMA table_info(task_steps)")}
+        approval_table = db.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='approvals'"
+        ).fetchone()
+        assert tuple(task) == ("legacy-task", "Keep this task", "planned")
+        assert {"plan_version","tool_name","arguments_json","checkpoint_json",
+                "verification_json","error_text"}.issubset(columns)
+        assert approval_table is not None
+        assert db.execute("PRAGMA user_version").fetchone()[0] >= 6
+
+
+def test_schema_v7_adds_wealthcodex_editorial_storage_without_data_loss(tmp_path):
+    database = tmp_path / "phase2_wcx.db"
+    _legacy_database(database)
+    initialise(database)
+    with connect(database) as db:
+        task = db.execute("SELECT id,goal,status FROM tasks WHERE id='legacy-task'").fetchone()
+        assert tuple(task) == ("legacy-task", "Keep this task", "planned")
+        wcx_tables = {
+            row["name"]
+            for row in db.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'wcx_%'"
+            )
+        }
+        assert {
+            "wcx_topics",
+            "wcx_sources",
+            "wcx_claims",
+            "wcx_scripts",
+            "wcx_quality_checks",
+        }.issubset(wcx_tables)
+        assert db.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION >= 7
+        columns = {row["name"] for row in db.execute("PRAGMA table_info(wcx_topics)")}
+        assert "is_mock" in columns

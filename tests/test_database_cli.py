@@ -20,7 +20,7 @@ def test_database_restore_cli_requires_explicit_overwrite(tmp_path, monkeypatch,
     database = tmp_path / "storage" / "aarohi.db"
     initialise(database)
     db = connect(database)
-    db.execute("INSERT INTO tasks VALUES ('task-1', 'Before backup', 'planned', 't0', 't0')")
+    db.execute("INSERT INTO tasks (id,goal,status,created_at,updated_at) VALUES ('task-1', 'Before backup', 'planned', 't0', 't0')")
     db.commit()
     db.close()
 

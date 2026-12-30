@@ -8,6 +8,8 @@ This is Aarohi's first specialist skill, not the definition of Aarohi itself.
 - Cinematic documentary identity
 - Content mix: 50% gaming industry/economics, 30% AI/emerging technology, 20% business/innovation
 - One consistent fictional female virtual presenter and female Hinglish voice
+- Reuse Aarohi's canonical identity manifest and stable speaker profile; only delivery style changes between assistant speech and documentary narration
+- Shared identity contract: docs/SHARED_AVATAR_VOICE.md; actual portrait and TTS provider remain pending
 - One master video with platform-specific metadata and publishing adapters
 - Daily target, with failed quality/policy checks quarantined rather than bypassed
 
@@ -21,4 +23,4 @@ YouTube, Instagram, Facebook, X, TikTok and LinkedIn are separate adapters. Each
 
 ## Integration status
 
-Specification only. The original WealthCodeX Phase 1 starter code has not yet been migrated into Aarohi. No publishing credentials or schedules are configured.
+The shared Aarohi identity manifest and provider-neutral media interfaces are now implemented. Actual portrait and voice speaker are not yet selected, and no media is generated. The original WealthCodeX Phase 1 starter code has not yet been migrated into Aarohi. No publishing credentials or schedules are configured.

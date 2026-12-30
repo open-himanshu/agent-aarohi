@@ -82,3 +82,65 @@ def test_explicit_memory_capture_rejects_secret_like_content(tmp_path):
 
     with pytest.raises(ValueError, match="credentials"):
         manager.capture_explicit("Remember that api_key=sk-example-secret-value")
+
+
+def test_context_marks_old_confirmed_facts_as_historical(tmp_path):
+    from datetime import UTC, datetime, timedelta
+
+    from aarohi.database import connect
+
+    database = tmp_path / "aarohi.db"
+    store = MemoryStore(database)
+    memory_id = store.save(
+        "Aarohi workspace uses the old project directory",
+        category="fact", scope="aarohi", source="user confirmed", confirmed=True,
+    )
+    old_timestamp = (datetime.now(UTC) - timedelta(days=120)).isoformat()
+    with connect(database) as db:
+        db.execute("UPDATE memories SET updated_at=? WHERE id=?", (old_timestamp, memory_id))
+
+    context = MemoryManager(store).build_context("Aarohi workspace project", scope="aarohi")
+    assert len(context) == 1
+    assert context[0]["freshness"] == "stale"
+    assert context[0]["evidence_status"] == "historical_only_reconfirm_before_relying"
+    assert context[0]["age_days"] >= 120
+
+
+def test_context_surfaces_possible_conflicts_without_promoting_unconfirmed_memory(tmp_path):
+    store = MemoryStore(tmp_path / "aarohi.db")
+    first = store.save(
+        "WealthCodeX uses Hinglish Roman script",
+        category="fact", scope="wealthcodex", source="user statement A", confirmed=True,
+    )
+    second = store.save(
+        "WealthCodeX uses English Roman script",
+        category="fact", scope="wealthcodex", source="user statement B", confirmed=True,
+    )
+    unconfirmed = store.save(
+        "WealthCodeX uses French Roman script",
+        category="fact", scope="wealthcodex", source="assistant guess", confirmed=False,
+    )
+
+    context = MemoryManager(store).build_context(
+        "WealthCodeX Roman script", scope="wealthcodex", limit=5,
+    )
+    by_id = {item["id"]: item for item in context}
+    assert first in by_id and second in by_id
+    assert unconfirmed not in by_id
+    assert by_id[first]["possible_conflicts"][0]["id"] == second
+    assert by_id[first]["possible_conflicts"][0]["conflict_status"] == (
+        "possible_conflict_candidate_not_verified"
+    )
+    assert "no contradiction has been verified" in by_id[first]["conflict_note"]
+
+
+def test_context_character_budget_counts_metadata_and_conflict_annotations(tmp_path):
+    store = MemoryStore(tmp_path / "aarohi.db")
+    store.save(
+        "Aarohi is local first",
+        category="fact", scope="aarohi", source="x" * 500, confirmed=True,
+    )
+    context = MemoryManager(store).build_context(
+        "Aarohi local first", scope="aarohi", max_chars=100,
+    )
+    assert context == []

@@ -53,11 +53,42 @@ The SQLite queue supports atomic claims, expiring leases, crash recovery, expone
 ## Persistent scheduler
 The SQLite scheduler supports one-shot and fixed-interval schedules, cancellation, duplicate-safe enqueueing and missed-interval skipping. Use timezone-aware timestamps. `run-due` only enqueues jobs; it does not execute them. No background service or Windows Task Scheduler registration is enabled. See docs/scheduler.md.
 
+## Agent planning, approvals and workspace tools
+Aarohi has a versioned hybrid-planner contract with deterministic fallback and independent validation against registered tool argument schemas. Its first filesystem tool registry is confined to a configured workspace (`AAROHI_WORKSPACE`, default `AAROHI_HOME/workspace`). It supports bounded list/read/search and guarded mutation handlers. Path traversal, absolute paths, alternate data streams, reserved Windows device names and existing links/junctions are rejected.
+
+Phase 1B now includes exact-action approvals, a sequential executor, bounded checkpoints/rollback, postcondition verification, queue integration and audit/CLI controls. Reversible/external actions pause for explicit approval; destructive actions remain denied. Existing-file replacement and delete remain disabled. See docs/hybrid-planner.md, docs/filesystem-tools.md and docs/approval-and-execution.md.
+
 ## Current capability
-Aarohi can accept a goal and persist it as a planned task, manage durable memories, enqueue bounded handler jobs, schedule queue jobs and inspect tasks/jobs/schedules. The worker API dispatches only registered handlers. Aarohi does not yet autonomously reason, call an LLM or execute arbitrary tools; submitted goals remain planned and are not automatically enqueued.
+Aarohi has a permissioned execution foundation with workspace-confined filesystem tools, exact-action approvals, sequential execution, checkpoints, verification, recovery and audit history. Phase 2 is in progress: the local-first Ollama provider adapter is integrated with the existing deterministic plan validator and has passed an initial live smoke test. The default local model candidate is configurable; no cloud provider or paid API fallback is enabled. The `understand` command interprets a goal, identifies constraints and risk, and asks for clarification when the request is ambiguous or destructive. The `do` command now combines understanding, capability discovery, validated planning and a no-execution-by-default plan preview; `do --run` starts execution and requests explicit approval for sensitive actions. No arbitrary shell execution, unrestricted Windows access, unattended worker or autonomous publishing is enabled.
+
+See [PHASE2_PLAN.md](PHASE2_PLAN.md) for the current implementation roadmap and provider settings in .env.example for local configuration.
+
+## CLI quick start
+```powershell
+python -m aarohi do "Clean my laptop"
+python -m aarohi do "List files in the configured workspace"
+python -m aarohi do "Create a folder in the workspace" --run
+python -m aarohi discover "List files in the configured workspace"
+python -m aarohi understand "List files in the configured workspace"
+python -m aarohi submit "Inspect the workspace"
+python -m aarohi plan TASK_ID
+python -m aarohi run TASK_ID
+python -m aarohi show TASK_ID
+python -m aarohi approvals list
+python -m aarohi approvals show APPROVAL_ID
+python -m aarohi approvals approve APPROVAL_ID
+python -m aarohi resume TASK_ID
+python -m aarohi audit TASK_ID
+```
+
+The installed launcher may be blocked by Windows Application Control. The verified alternative is:
+`python -c "from aarohi.cli import main; raise SystemExit(main(['about']))"`
+
+## Shared identity
+Aarohi and the WealthCodeX virtual presenter are designed to share one fictional female identity and one stable Hinglish voice profile. The validated identity manifest is assets/identity/aarohi/profile.json; provider-neutral TTS, STT and avatar-renderer contracts are in src/aarohi/providers/media.py. Actual portrait, voice provider, speaker ID and interactive UI are still pending. See docs/SHARED_AVATAR_VOICE.md.
 
 ## Next
-Complete Phase 1 integration acceptance, operational worker lifecycle, reliable data paths and fresh-clone verification. External publishing remains disabled until its quality and policy gates pass.
+Phase 1, Phase 1B and Phase 2 implementation are accepted. Model-performance testing found no local model cleared for dependable autonomous use. Shared identity scaffolding is in place; actual media generation remains disabled until the portrait and licensed voice provider are selected. External publishing remains disabled until its quality and policy gates pass.
 
 
 ## Operations and diagnostics
@@ -66,3 +97,24 @@ python -c "from aarohi.cli import main; raise SystemExit(main(['health']))"
 ```
 
 Health checks SQLite integrity/schema/foreign keys and reports queue and enabled-schedule counts. It does not claim an AI executor or background worker is running. CLI handled errors return non-zero exit codes. See docs/operations.md for worker supervision, error behaviour and audit/privacy boundaries.
+
+## Local dashboard
+
+Use the Python 3.12 `ml` environment from the repository root. Start the local workspace with
+
+```powershell
+conda activate ml
+python -m aarohi ui --open
+```
+
+The dashboard binds to `127.0.0.1:8765`. Use `--port 8766` to choose another port. Press Ctrl+C to stop it. The Overview shows workspace counts, Studio runs editorial checks and creates labelled silent previews, and Agent tasks supports plan review, execution and exact-action approvals. Demo mode works without network access. Live research uses Google News and the configured local Ollama model. FFmpeg must be on PATH for video previews.
+
+Voice is pending. The dashboard makes no speech API requests and cannot publish. Live research can be quarantined when source evidence is insufficient. Preview captions use estimated timing and require review.
+
+To run the editorial and silent preview flow from the CLI, use
+
+```powershell
+python -m aarohi wcx produce --category gaming --output storage/production_drafts/daily-01
+```
+
+The output directory must be new. A successful preview includes `video.mp4`, `captions.srt` and `manifest.json`. A blocked run reports its reasons.

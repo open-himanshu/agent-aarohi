@@ -115,3 +115,9 @@ Historical priority order (implemented): reliable memory foundation → SQLite h
 - [x] CLI memory inspection/management commands (list/search/update/archive/forget; forget requires explicit confirmation).
 
 Memory is now the active priority. The intelligence layer supports explicit capture, conservative similarity-based review and confirmed-only task context snapshots. Semantic retrieval and automatic conversation ingestion are not implemented.
+
+## Final acceptance - 2026-11-20
+- [x] User completed the independent Phase 1 review and explicitly confirmed that all checks passed.
+- [x] Phase 1 accepted by the user. Implementation is recorded in Git commit `179b9c3` (`Complete Phase 1 foundation`), pushed to `origin/main`.
+- Phase 1B has not started. Its scope must be agreed before implementation.
+- Acceptance does not change documented limitations: no autonomous task executor/tool approval workflow, no unattended scheduler/worker service, plaintext SQLite and best-effort secret detection.

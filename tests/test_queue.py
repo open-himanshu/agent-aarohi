@@ -21,10 +21,10 @@ def test_migration_v2_to_v4_preserves_existing_rows(tmp_path):
         db.execute("DROP INDEX idx_jobs_lease")
         db.execute("DROP TABLE jobs")
         db.execute("PRAGMA user_version = 2")
-        db.execute("INSERT INTO tasks VALUES ('t1', 'Existing', 'planned', 'now', 'now')")
+        db.execute("INSERT INTO tasks (id,goal,status,created_at,updated_at) VALUES ('t1', 'Existing', 'planned', 'now', 'now')")
     initialise(database)
     with connect(database) as db:
-        assert db.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION == 4
+        assert db.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION >= 6
         assert db.execute("SELECT goal FROM tasks WHERE id='t1'").fetchone()[0] == "Existing"
         assert db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='jobs'").fetchone()
 
@@ -203,3 +203,39 @@ def test_worker_validates_heartbeat_and_poll_settings(tmp_path):
         worker.run_forever(Event(), poll_interval=0)
     with pytest.raises(ValueError, match="max_jobs"):
         worker.run_forever(Event(), max_jobs=0)
+
+
+
+def test_restricted_worker_only_claims_selected_handler_and_task(tmp_path):
+    _, queue = _queue(tmp_path)
+    from aarohi.agent.runtime import AgentRuntime
+
+    task_id = AgentRuntime(queue.database_path).submit("A task")
+    unrelated_id = queue.enqueue("other.handler", {"safe": True})
+    task_job = queue.enqueue(
+        "agent.execute_task", {"task_id": task_id}, task_id=task_id,
+    )
+    worker = Worker(
+        queue, "scoped-worker", {"agent.execute_task": lambda payload: payload["task_id"]},
+        restrict_handlers=True, allowed_task_ids={task_id},
+    )
+    result = worker.run_once()
+    assert result["job_id"] == task_job
+    assert queue.get(task_job)["status"] == "succeeded"
+    assert queue.get(unrelated_id)["status"] == "queued"
+
+
+def test_only_one_active_agent_execution_job_per_task(tmp_path):
+    _, queue = _queue(tmp_path)
+    import sqlite3
+
+    from aarohi.agent.runtime import AgentRuntime
+
+    task_id = AgentRuntime(queue.database_path).submit("One execution lease")
+    queue.enqueue("agent.execute_task", {"task_id":task_id}, task_id=task_id,
+                  idempotency_key="task-exec-a")
+    with pytest.raises(sqlite3.IntegrityError):
+        queue.enqueue("agent.execute_task", {"task_id":task_id}, task_id=task_id,
+                      idempotency_key="task-exec-b")
+    first = queue.list_jobs()
+    assert len([job for job in first if job["handler"] == "agent.execute_task"]) == 1

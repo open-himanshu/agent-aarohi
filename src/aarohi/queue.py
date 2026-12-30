@@ -101,6 +101,8 @@ class JobQueue:
 
     def claim(
         self, worker_id: str, *, lease_seconds: int = 60, now: datetime | None = None,
+        allowed_handlers: set[str] | None = None,
+        allowed_task_ids: set[str] | None = None,
     ) -> dict[str, Any] | None:
         if not worker_id or not worker_id.strip():
             raise ValueError("worker_id cannot be empty")
@@ -109,24 +111,45 @@ class JobQueue:
         current = now or _now()
         current_s = _stamp(current)
         expiry_s = _stamp(current + timedelta(seconds=lease_seconds))
+        if allowed_handlers is not None and not allowed_handlers:
+            return None
+        if allowed_task_ids is not None and not allowed_task_ids:
+            return None
         token = str(uuid4())
         with transaction(self.database_path) as db:
-            # Expired jobs at their attempt limit are terminal, not endlessly reclaimed.
+            handler_clause = ""
+            cleanup_parameters: tuple[Any, ...] = (current_s, current_s)
+            if allowed_handlers is not None:
+                names = sorted(allowed_handlers)
+                handler_clause += f" AND handler IN ({','.join('?' for _ in names)})"
+                cleanup_parameters += tuple(names)
+            if allowed_task_ids is not None:
+                task_ids = sorted(allowed_task_ids)
+                handler_clause += f" AND task_id IN ({','.join('?' for _ in task_ids)})"
+                cleanup_parameters += tuple(task_ids)
+            # Expired jobs at their attempt limit are terminal, but a restricted
+            # worker only performs housekeeping inside its own handler/task scope.
             db.execute(
-                """UPDATE jobs SET status='failed', lease_owner=NULL, lease_token=NULL,
+                f"""UPDATE jobs SET status='failed', lease_owner=NULL, lease_token=NULL,
                    lease_expires_at=NULL, last_error=COALESCE(last_error, 'Worker lease expired'),
                    updated_at=?
-                   WHERE status='running' AND lease_expires_at <= ? AND attempts >= max_attempts""",
-                (current_s, current_s),
+                   WHERE status='running' AND lease_expires_at <= ? AND attempts >= max_attempts
+                   {handler_clause}""",
+                cleanup_parameters,
             )
+            parameters: tuple[Any, ...] = (current_s, current_s)
+            if allowed_handlers is not None:
+                parameters += tuple(sorted(allowed_handlers))
+            if allowed_task_ids is not None:
+                parameters += tuple(sorted(allowed_task_ids))
             row = db.execute(
-                """SELECT * FROM jobs
+                f"""SELECT * FROM jobs
                    WHERE attempts < max_attempts AND (
                      (status='queued' AND available_at <= ?) OR
                      (status='running' AND lease_expires_at <= ?)
-                   )
+                   ){handler_clause}
                    ORDER BY available_at, created_at LIMIT 1""",
-                (current_s, current_s),
+                parameters,
             ).fetchone()
             if row is None:
                 return None
@@ -228,6 +251,7 @@ class Worker:
         handlers: dict[str, Callable[[dict[str, Any]], Any]],
         *, lease_seconds: int = 60, base_delay_seconds: int = 5,
         max_delay_seconds: int = 3600, heartbeat_interval: float | None = None,
+        restrict_handlers: bool = False, allowed_task_ids: set[str] | None = None,
     ):
         if lease_seconds < 3:
             raise ValueError("lease_seconds must be at least 3")
@@ -241,6 +265,8 @@ class Worker:
         self.base_delay_seconds = base_delay_seconds
         self.max_delay_seconds = max_delay_seconds
         self.heartbeat_interval = interval
+        self.restrict_handlers = restrict_handlers
+        self.allowed_task_ids = allowed_task_ids
 
     def _heartbeat(
         self, job_id: str, token: str, stop: Event, lease_lost: Event,
@@ -258,7 +284,11 @@ class Worker:
                 return
 
     def run_once(self) -> dict[str, Any] | None:
-        job = self.queue.claim(self.worker_id, lease_seconds=self.lease_seconds)
+        job = self.queue.claim(
+            self.worker_id, lease_seconds=self.lease_seconds,
+            allowed_handlers=set(self.handlers) if self.restrict_handlers else None,
+            allowed_task_ids=self.allowed_task_ids,
+        )
         if job is None:
             return None
         token = job["lease_token"]

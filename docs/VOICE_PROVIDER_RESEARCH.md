@@ -1,6 +1,6 @@
 # TTS Provider Research — Independent Verification (STEP 03.03-E)
 
-**Verification date: 2026-12-07.** Sources were checked on this date. Prices, availability, provider terms, and model catalogs can change; re-check immediately before an audition or production decision. This is a documentary verification only: no audio was generated, no package installed, and no provider API called. No voice is selected. `assets/identity/aarohi/profile.json` must continue to have `voice_provider: null` and `voice_id: null`.
+**Original verification date: 2026-12-07.** The provider comparison was checked on that date. Prices, availability, provider terms, and model catalogs can change; re-check immediately before an audition or production decision. At the time of the original audit, no voice was selected. Gemini-specific terms were rechecked on 2026-12-22; subsequent user selection and repeatability status are recorded in the addendum below.
 
 ## Status vocabulary
 
@@ -109,7 +109,7 @@
 4. Full component/data provenance and commercial-output review for Chatterbox, and account-specific privacy/retention settings for every hosted provider.
 5. Current tax/FX/checkout amount in India for USD subscriptions.
 
-Do not select or integrate a voice from this report. The next authorized step must use the existing blind benchmark protocol, verify licences for the exact output path, and receive user review before changing the identity profile.
+At the time of the original 2026-12-07 audit, do not select or integrate a voice from this report. The subsequent user selection, policy recheck and repeatability status are documented in the 2026-12-22 addendum below.
 
 ## Source register
 
@@ -128,5 +128,34 @@ All links below are official provider documentation, pricing/terms, model cards,
 ## Scope confirmation
 
 - No audio generation, package installation, production API call, voice integration, avatar edit, or identity-profile change was performed.
-- Provider and voice remain unselected; identity profile must remain `voice_provider: null`, `voice_id: null`.
-- No audition or next development step was started.
+- At the original 2026-12-07 audit, provider and voice remained unselected and the identity profile was not changed.
+- No audition or next development step was started as part of that original verification.
+
+## Gemini follow-up and current voice status — 2026-12-22
+
+### Official terms rechecked
+
+- The current [Gemini TTS guide](https://ai.google.dev/gemini-api/docs/speech-generation) still documents `gemini-3.8-flash-tts`, the `v1beta` Interactions API, the prebuilt `Kore` voice and per-turn `speech_metadata.style` controls.
+- The current [pricing page](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.8-flash-tts) lists Flash TTS input and output as free of charge on the Free Tier. It lists paid Standard rates separately: $0.50/1M text tokens and $9/1M audio tokens through 2026-12-31; $1 and $18 respectively from 2027-01-01. The API response alone did not establish whether the key's project has active Cloud Billing, so account-specific zero-cost status remains unverified.
+- The [Gemini API Additional Terms](https://ai.google.dev/gemini-api/terms) say unpaid-service prompts and responses may be used to improve/develop Google products, and human reviewers may process them; they say not to submit sensitive, confidential or personal information. For a Paid Service, Gemini API access requires a Cloud Project with active billing; prompts/responses are not used to improve products but may be logged for limited safety, security and legal purposes.
+- The same terms say Google does not claim ownership of generated content and makes the developer responsible for its use. This supports output ownership language but is not a separate TTS commercial licence. Treat commercial permission as **partially verified**, not as a bespoke licence or account-specific legal clearance.
+
+### Voice choice and repeatability status
+
+- Himanshu selected Gemini 3.8 Flash TTS prebuilt `Kore` as Aarohi's preferred sound reference on 2026-12-22; the choice is recorded in `assets/identity/aarohi/profile.json`. It is not cleared for production because the fixed-prompt repeatability check failed.
+- Two repeatability samples were made with the same generic Roman-Hinglish text, prebuilt voice and exact soft/conversational style prompt: `storage/voice_audition/gemini-free-kore-repeat-1-82b7c537.wav` (17.65 seconds) and `storage/voice_audition/gemini-free-kore-repeat-2-e7ff1979.wav` (17.83 seconds). Both are Git-ignored. Their `free` filename prefix refers to the intended route, not confirmed billing. Technical WAV validity passed. Himanshu prefers repeat-2's softness and reports the samples do not sound like the same voice; same-speaker consistency **failed for this setup**.
+- The scripts contained no personal, confidential or sensitive information. No package was installed and no production code was integrated. No account billing dashboard was available to verify that the calls were charged at $0.
+
+### Remaining gates
+
+1. Find a free path that produces the preferred soft voice consistently; do not treat repeat-2 as repeatable based on one output.
+2. Confirm the API key's Cloud Project billing state before any further calls. If it has active billing, TTS is a paid service under the terms and has listed token prices; do not assume a free call.
+3. For any production script, use the unpaid service only if its product-improvement/human-review data terms are acceptable for that text. Otherwise, a paid service or another approved route is needed; no paid service was authorized here.
+4. Do not claim a bespoke commercial TTS licence. Preserve the current user-selected voice, but hold production integration until repeatability and the chosen data/billing path are resolved.
+
+### Free-path alternatives checked against the current requirements
+
+- **Gemini prompted Voice Design:** Google's [official guide](https://ai.google.dev/gemini-api/docs/voice-design) documents a persistent project-scoped `voice_...` ID and recommends putting stable timbre/accent traits in the voice design, leaving `speech_metadata.style` for situational emotion. The guide does not state that voice creation/sample preview is free. Do not create a stored voice under a no-billing constraint until its exact cost path is confirmed.
+- **Sarvam Bulbul v4 Flash:** official docs list stable persona IDs, 11 languages and a ₹100 free-credit grant for verified users; credits fail with 402 after exhaustion rather than silently supplying more. Its docs say Romanised Indic input significantly degrades quality and recommend native Indic script. This conflicts with Aarohi's locked all-Roman Hinglish requirement; exact v4 output-license applicability and same-speaker repeatability still need evidence. Account credits/verification are unknown, and `SARVAM_API_KEY` is not present in the project `.env`.
+- **Cartesia Free:** official pricing offers a free TTS credit allowance, but its commercial-use licence starts on Pro. That does not meet the no-billing plus commercial-content requirement.
+- **Decision:** no alternative has been verified to meet all three constraints simultaneously: free/no billing, Roman-Hinglish quality, and stable speaker identity for commercial content. Keep production integration blocked; do not spend or call another provider until a suitable free route and account entitlement are confirmed.

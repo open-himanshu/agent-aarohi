@@ -32,7 +32,7 @@ This is one character with two delivery modes, not two separately generated iden
 - **Canonical portrait path:** `assets/identity/aarohi/aarohi_mix_v2.png` (`PNG`, `1402 x 1122`, `RGBA`, `2,979,794` bytes).
 - **Image SHA-256 checksum:** `a95ee6f3afd855a9c97e0adfff28df270fb76d0976dd32a8ea6251357dcc8df1`
 - **Multi-angle reference pack:** **Approved and integrated (STEP 03.02)** — see [Multi-angle reference pack (STEP 03.02)](#multi-angle-reference-pack-step-0302) below (`aarohi_mix_v2.png` remains the sole primary canonical portrait).
-- **Voice selection:** **User-approved and locked on 2026-12-22** — Gemini 3.8 Flash TTS prebuilt voice `Kore`, with soft, natural, context-aware emotional delivery. Provider/data terms and repeatability still gate production integration.
+- **Voice reference:** **User-approved on 2026-12-22** — Gemini 3.8 Flash TTS prebuilt voice `Kore`, with soft, natural, context-aware emotional delivery. User reports two identical-prompt outputs sounded like different speakers; production integration is blocked until repeatability is solved.
 
 ## Multi-angle reference pack (STEP 03.02)
 
@@ -66,17 +66,43 @@ The source of truth is `assets/identity/aarohi/profile.json`.
 - One canonical voice profile/provider speaker ID will be used for agent TTS and WealthCodeX narration.
 - Only delivery instructions differ between conversational agent speech and cinematic narration.
 
-**Voice selection is user-approved and locked (2026-12-22).** The canonical voice choice is Gemini 3.8 Flash TTS with prebuilt voice `Kore`, recorded in `assets/identity/aarohi/profile.json`. The internal voice profile ID remains the shared contract for both products. This locks the selected sound and delivery direction; it does not authorize production API integration until commercial/data handling and repeatability gates are resolved.
+**Voice sound reference is user-approved (2026-12-22), but production voice is not cleared.** The preferred sound is Gemini 3.8 Flash TTS with prebuilt voice `Kore`, recorded in `assets/identity/aarohi/profile.json`. Himanshu reports the same-prompt repeat outputs sound different, so repeatability failed under the current setup. The internal voice profile ID remains the shared contract for both products; do not integrate Kore for production until a free, stable route passes the gates.
 
 ## Architecture
 
 `aarohi.identity.profile` validates and loads the shared identity manifest, verifies safe project-root containment for `avatar_asset`, validates image integrity via Pillow (`verify()` + `load()`), and verifies `avatar_asset_sha256` when configured. Media provider interfaces live in `aarohi.providers.media`:
 
-- SpeechSynthesisProvider: accepts the same voice_profile_id for both use cases, with a delivery mode.
+- `SpeechSynthesisProvider`: accepts the same voice profile ID for both use cases, with a delivery mode. `GeminiSpeechSynthesisProvider` implements it over the standard-library REST client. `create_speech_synthesis_provider()` selects the adapter from the profile's provider, model and voice ID; a new provider can implement the same contract and be registered there without changing callers.
 - SpeechRecognitionProvider: accepts user audio and returns a transcript. It must not retain audio by default.
 - AvatarRenderer: renders the canonical portrait, optionally driven by audio for lip synchronisation.
 
-The interfaces are provider-neutral. No paid API, cloud service, model download, audio recording, webcam access, or background microphone process is enabled by this foundation.
+The interfaces are provider-neutral. The Gemini adapter is available through the explicit `aarohi tts synthesize` CLI command; it is not called automatically by the agent, chat, or renderer. The CLI reads provider/model/voice and delivery text from this profile, requires `--i-verified-free-tier`, and reads the API key from `GEMINI_API_KEY` without storing it in the profile. Aarohi cannot inspect the Google API project's billing tier, so the acknowledgement does not technically guarantee zero charges; verify the project in Google AI Studio/Cloud before invoking it. No live API request was made while adding this command.
+
+Example (only after verifying the API project is on free-tier access):
+
+```powershell
+aarohi tts synthesize "Aaj ek exciting update hai." --delivery agent --output storage/voice_audition/aarohi-cli-sample.wav --i-verified-free-tier
+```
+
+The output path must be new; existing files are protected from overwrite. This command is a manual sample path, not production approval. The repeatability failure for identical Kore prompts remains unresolved, so do not use it for unattended production speech.
+
+To listen to an existing PCM WAV locally on Windows, run the command below. It makes no API request and requires no API key.
+
+```powershell
+aarohi tts play storage/voice_audition/gemini-free-kore-repeat-2-e7ff1979.wav
+```
+
+Add `--play` to the synthesis command to play the saved WAV after generation. Playback waits until the file finishes. The generated file remains available if playback fails.
+
+## WealthCodeX local production
+
+`wcx produce` runs live topic discovery and research, generates a script with the configured local Ollama model, and checks the persisted editorial approvals. When approved, it renders a labelled silent vertical preview with captions and a source manifest. Voice is pending. It does not publish. The visual renderer currently uses original graphics and the locked portrait, without lip synchronisation.
+
+```powershell
+python -m aarohi wcx produce --category gaming --output storage/production_drafts/daily-01
+```
+
+Output must be a new directory. Failed editorial checks block rendering. Caption timings are estimated from section word counts. Voice selection, audio timing and platform checks still require review before publication.
 
 ## Integration boundaries
 
@@ -102,7 +128,7 @@ Before real media integration:
 1. Identity contract: implemented; visual identity approved and locked by user (`2026-11-26`).
 2. Canonical portrait asset (STEP 03.01): **complete** — `assets/identity/aarohi/aarohi_mix_v2.png` integrated and SHA-256 verified.
 3. Multi-angle reference pack (STEP 03.02): **complete** — `assets/identity/aarohi/aarohi_reference_sheet_v1.png` and five documented view crops integrated and verified.
-4. Voice identity: **user-approved selection** (Gemini 3.8 Flash TTS / prebuilt `Kore`); production integration remains pending commercial/data review and repeatability validation.
+4. Voice identity: **preferred sound reference recorded** (Gemini 3.8 Flash TTS / prebuilt `Kore`); current repeatability failed and no free stable production path is verified.
 5. Agent presentation: UI shell, avatar display, push-to-talk input, TTS output, mute/interrupt controls and visible listening state.
 6. WealthCodeX integration: reuse the same portrait and speaker ID in video rendering.
 7. Animation: lip-sync, expressions and movement, with performance measured on target hardware.
@@ -119,4 +145,4 @@ Before real media integration:
 
 ## Current status
 
-Visual identity is approved and locked by the user (`2026-11-26`): the canonical Aarohi MIX v2 portrait (`assets/identity/aarohi/aarohi_mix_v2.png`, SHA-256 `a95ee6f3afd855a9c97e0adfff28df270fb76d0976dd32a8ea6251357dcc8df1`) and the approved five-view reference pack (`assets/identity/aarohi/aarohi_reference_sheet_v1.png`, SHA-256 `9ea35203f5baf70b8b5b7cb16421bb6fbea2f0e638cfb9a9cdb144405115ada3`, plus its five documented view crops) are integrated and verified. Voice choice is user-approved and locked as Gemini 3.8 Flash TTS / `Kore`; production integration still needs commercial/data and repeatability gates. TTS/STT integration, UI, lip-sync/animation and media/video rendering remain pending. No media generation or publishing is enabled.
+Visual identity is approved and locked by the user (`2026-11-26`): the canonical Aarohi MIX v2 portrait (`assets/identity/aarohi/aarohi_mix_v2.png`, SHA-256 `a95ee6f3afd855a9c97e0adfff28df270fb76d0976dd32a8ea6251357dcc8df1`) and the approved five-view reference pack (`assets/identity/aarohi/aarohi_reference_sheet_v1.png`, SHA-256 `9ea35203f5baf70b8b5b7cb16421bb6fbea2f0e638cfb9a9cdb144405115ada3`, plus its five documented view crops) are integrated and verified. Preferred voice sound reference is Gemini 3.8 Flash TTS / `Kore`, but fixed-prompt repeatability failed; production voice integration remains blocked until a free stable route is verified. Manual CLI sample synthesis is wired, while agent/runtime and rendering integration, STT, UI, lip-sync/animation and media/video rendering remain pending. No live media generation or publishing was performed in this implementation task.
